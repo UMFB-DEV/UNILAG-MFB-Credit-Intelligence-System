@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique @db.VarChar(100)
+  passwordHash String   @map("password_hash")
+  salt         String
+  role         String   @db.VarChar(40)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("users")
+}
+
+model Customer {
+  id                     Int      @id @default(autoincrement())
+  customerRef            String   @unique @map("customer_ref") @db.VarChar(60)
+  fullName               String   @map("full_name") @db.VarChar(200)
+  accountNumber          String?  @map("account_number") @db.VarChar(40)
+  branch                 String?  @db.VarChar(100)
+  segment                String   @db.VarChar(40)
+  phone                  String?  @db.VarChar(40)
+  email                  String?  @db.VarChar(200)
+  employmentType         String?  @map("employment_type") @db.VarChar(40)
+  employerOrBusiness     String?  @map("employer_or_business") @db.VarChar(200)
+  monthsEmployed         Int      @default(0) @map("months_employed")
+  monthlyNetIncome       Decimal  @default(0) @map("monthly_net_income") @db.Decimal(18, 2)
+  monthlyExpenses        Decimal  @default(0) @map("monthly_expenses") @db.Decimal(18, 2)
+  existingMonthlyDebt    Decimal  @default(0) @map("existing_monthly_debt") @db.Decimal(18, 2)
+  previousLoans          Int      @default(0) @map("previous_loans")
+  repaidLoans            Int      @default(0) @map("repaid_loans")
+  latePayments           Int      @default(0) @map("late_payments")
+  maxDaysPastDue         Int      @default(0) @map("max_days_past_due")
+  restructuredLoans      Int      @default(0) @map("restructured_loans")
+  writtenOffLoans        Int      @default(0) @map("written_off_loans")
+  bureauStatus           String?  @default("Not checked") @map("bureau_status") @db.VarChar(60)
+  bureauAdverse          Boolean  @default(false) @map("bureau_adverse")
+  accountAgeMonths       Int      @default(0) @map("account_age_months")
+  avgMonthlySavings      Decimal  @default(0) @map("avg_monthly_savings") @db.Decimal(18, 2)
+  documentationVerified  Boolean  @default(false) @map("documentation_verified")
+  notes                  String?  @db.Text
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  transactions Transaction[]
+  assessments  Assessment[]
+
+  @@map("customers")
+}
+
+model Transaction {
+  id                   Int      @id @default(autoincrement())
+  customerId           Int      @map("customer_id")
+  txnDate              DateTime @map("txn_date") @db.Date
+  description          String?  @db.Text
+  amount               Decimal  @db.Decimal(18, 2)
+  direction            String   @db.VarChar(10)
+  category             String   @db.VarChar(60)
+  isInternalTransfer   Boolean  @default(false) @map("is_internal_transfer")
+  sourceFile           String?  @map("source_file") @db.Text
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@index([customerId, txnDate], map: "idx_tx_customer_date")
+  @@map("transactions")
+}
+
+model Assessment {
+  id                   Int      @id @default(autoincrement())
+  customerId           Int      @map("customer_id")
+  assessmentDate       DateTime @map("assessment_date") @db.Timestamptz(6)
+  periodDays           Int      @map("period_days")
+  traditionalScore     Decimal  @map("traditional_score") @db.Decimal(8, 2)
+  behaviouralScore     Decimal  @map("behavioural_score") @db.Decimal(8, 2)
+  combinedScore        Decimal  @map("combined_score") @db.Decimal(8, 2)
+  riskBand             String   @map("risk_band") @db.VarChar(40)
+  monthlyInflow        Decimal? @map("monthly_inflow") @db.Decimal(18, 2)
+  monthlyOutflow       Decimal? @map("monthly_outflow") @db.Decimal(18, 2)
+  avgDailyBalance      Decimal? @map("avg_daily_balance") @db.Decimal(18, 2)
+  disposableIncome     Decimal? @map("disposable_income") @db.Decimal(18, 2)
+  proposedInstallment  Decimal? @map("proposed_installment") @db.Decimal(18, 2)
+  remainingDisposable  Decimal? @map("remaining_disposable") @db.Decimal(18, 2)
+  dataQuality          String?  @map("data_quality") @db.VarChar(40)
+  rationale            String?  @db.Text
+  modelVersion         String   @map("model_version") @db.VarChar(40)
+  assessedBy           String   @map("assessed_by") @db.VarChar(100)
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@index([customerId, assessmentDate], map: "idx_assess_customer_date")
+  @@map("assessments")
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  username   String   @db.VarChar(100)
+  action     String   @db.VarChar(80)
+  entityType String?  @map("entity_type") @db.VarChar(80)
+  entityId   String?  @map("entity_id") @db.VarChar(120)
+  details    String?  @db.Text
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("audit_logs")
+}
